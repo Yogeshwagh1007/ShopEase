@@ -86,6 +86,18 @@ pipeline {
                 }
             }
         }
+                stage('Docker Compose Deploy') {
+            steps {
+                dir('ShopEase-Backend') {
+                    echo 'Deploying ShopEase using Docker Compose'
+
+                    sh 'docker compose config --quiet'
+                    sh 'docker compose up -d --build'
+
+                    echo 'ShopEase Docker Compose deployment completed'
+                }
+            }
+        }
     }
 
     post {
