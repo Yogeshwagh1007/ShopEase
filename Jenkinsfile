@@ -19,10 +19,25 @@ pipeline {
             }
         }
 
-        stage('Build Auth Service') {
+        stage('Build Microservices') {
             steps {
-                dir('ShopEase-Backend/auth-service') {
-                    sh 'mvn clean package -DskipTests'
+                script {
+                    def services = [
+                        'auth-service',
+                        'product-service',
+                        'cart-service',
+                        'order-service',
+                        'inventory-service',
+                        'category-service',
+                        'api-gateway'
+                    ]
+
+                    for (service in services) {
+                        dir("ShopEase-Backend/${service}") {
+                            echo "Building ${service}"
+                            sh 'mvn clean package -DskipTests'
+                        }
+                    }
                 }
             }
         }
@@ -30,11 +45,11 @@ pipeline {
 
     post {
         success {
-            echo 'ShopEase Auth Service Build SUCCESS!'
+            echo 'All ShopEase Microservices Build SUCCESS!'
         }
 
         failure {
-            echo 'ShopEase Auth Service Build FAILED!'
+            echo 'ShopEase Microservices Build FAILED!'
         }
     }
 }
