@@ -41,10 +41,38 @@ pipeline {
                 }
             }
         }
-        stage('docker build auth service'){
+        stage('docker build all service'){
             steps{
-                dir('ShopEase-Backend/auth-service'){
-                    sh 'docker build -t shopease-auth:ci .'
+                script{
+                    def services = [
+                        'api-gateway',
+                        'auth-service',
+                        'cart-service',
+                        'category-service',
+                        'inventory-service',
+                        'order-service',
+                        'product-service'
+
+                    ]
+
+                    def images =[
+                        'shopease-api',
+                        'shopease-auth',
+                        'shopease-cart',
+                        'shopease-category',
+                        'shopease-inventory',
+                        'shopease-order',
+                        'shopease-product'
+
+                    ]
+                    for(int i=0; i < services.size(); i++)
+                    {
+                        dir('ShopEase-Backend/${services[i]}')
+                        {
+                            echo "Building Docker image: ${images[i]} "
+                            sh "docker build -t ${images[i]}:ci ."
+                        }
+                    }
                 }
                 
             }
