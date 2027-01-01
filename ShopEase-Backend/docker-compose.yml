@@ -1,0 +1,129 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+    ports:
+      - "3307:3306"
+    volumes:
+      - shopease_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    image: shopease-auth:latest
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_auth?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  product-service:
+    image: shopease-product:latest
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_product?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  category-service:
+    image: shopease-category:latest
+    ports:
+      - "8087:8087"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_category?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  inventory-service:
+    image: shopease-inventory:latest
+    ports:
+      - "8086:8086"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_inventory?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?INTERNAL_SERVICE_KEY is required}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  cart-service:
+    image: shopease-cart:latest
+    ports:
+      - "8083:8083"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_cart?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  order-service:
+    image: shopease-order:latest
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/shopease_order?createDatabaseIfNotExist=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-root}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INVENTORY_SERVICE_URL: http://inventory-service:8086
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?INTERNAL_SERVICE_KEY is required}
+      INVENTORY_URL: http://inventory-service:8086
+      CART_URL: http://cart-service:8083
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      inventory-service:
+        condition: service_started
+
+  api-gateway:
+    image: shopease-api:latest
+    ports:
+      - "8090:8090"
+    environment:
+      AUTH_URL: http://auth-service:8081
+      PRODUCT_URL: http://product-service:8082
+      CATEGORY_URL: http://category-service:8087
+      CART_URL: http://cart-service:8083
+      ORDER_URL: http://order-service:8084
+      INVENTORY_URL: http://inventory-service:8086
+    depends_on:
+      - auth-service
+      - product-service
+      - category-service
+      - cart-service
+      - order-service
+      - inventory-service
+
+  frontend:
+    image: shopease-frontend:latest
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  shopease_mysql:

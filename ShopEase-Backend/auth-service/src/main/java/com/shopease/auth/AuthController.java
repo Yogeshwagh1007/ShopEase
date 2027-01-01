@@ -1,0 +1,11 @@
+package com.shopease.auth;
+import org.springframework.web.bind.annotation.*;import org.springframework.web.server.ResponseStatusException;import org.springframework.http.HttpStatus;import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;import io.jsonwebtoken.Jwts;import io.jsonwebtoken.security.Keys;import javax.crypto.SecretKey;import java.nio.charset.StandardCharsets;import java.util.*;
+@RestController @RequestMapping("/api/auth") public class AuthController {
+private final UserRepository repo;private final BCryptPasswordEncoder encoder=new BCryptPasswordEncoder();
+public AuthController(UserRepository repo){this.repo=repo;}
+record Signup(String name,String email,String password){}
+record Login(String email,String password){}
+private SecretKey key(){String secret=System.getenv().getOrDefault("JWT_SECRET","CHANGE_ME_BEFORE_USE_32_CHARACTERS_MINIMUM_123456");if(secret.length()<32)throw new IllegalStateException("JWT_SECRET must be 32+ chars");return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));}
+@PostMapping("/signup") public Map<String,Object> signup(@RequestBody Signup input){if(input.email()==null||input.password()==null||input.password().length()<8)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Email and 8+ char password required");if(repo.findByEmail(input.email()).isPresent())throw new ResponseStatusException(HttpStatus.CONFLICT,"Email exists");AppUser u=new AppUser();u.name=input.name();u.email=input.email();u.passwordHash=encoder.encode(input.password());repo.save(u);return Map.of("id",u.id,"email",u.email,"role",u.role);}
+@PostMapping("/login") public Map<String,Object> login(@RequestBody Login input){AppUser u=repo.findByEmail(input.email()).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials"));if(!encoder.matches(input.password(),u.passwordHash))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");String token=Jwts.builder().subject(u.id.toString()).claim("role",u.role).issuedAt(new Date()).expiration(new Date(System.currentTimeMillis()+3600000)).signWith(key()).compact();return Map.of("token",token,"userId",u.id,"name",u.name==null?"":u.name,"role",u.role);}
+}
