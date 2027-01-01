@@ -67,7 +67,7 @@ pipeline {
                     ]
                     for(int i=0; i < services.size(); i++)
                     {
-                        dir('ShopEase-Backend/${services[i]}')
+                        dir("ShopEase-Backend/${services[i]}")
                         {
                             echo "Building Docker image: ${images[i]} "
                             sh "docker build -t ${images[i]}:ci ."
