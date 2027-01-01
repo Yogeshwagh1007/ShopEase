@@ -41,6 +41,14 @@ pipeline {
                 }
             }
         }
+        stage('docker build auth service'){
+            steps{
+                dir('ShopEase-Backend/auth-service'){
+                    sh 'docker build -t shopease-auth:ci .'
+                }
+                
+            }
+        }
     }
 
     post {
