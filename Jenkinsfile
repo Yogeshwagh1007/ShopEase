@@ -77,6 +77,15 @@ pipeline {
                 
             }
         }
+        stage('Build Frontend Docker Image') {
+            steps {
+                dir('ShopEase-Frontend') {
+                    echo 'Building ShopEase React Frontend Docker Image'
+
+                    sh 'docker build -t shopease-frontend:ci .'
+                }
+            }
+        }
     }
 
     post {
