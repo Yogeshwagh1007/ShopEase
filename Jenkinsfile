@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+        maven 'Maven3'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -8,21 +12,29 @@ pipeline {
             }
         }
 
-        stage('Verify Project') {
+        stage('Verify Tools') {
             steps {
-                echo 'ShopEase GitHub checkout successful!'
-                sh 'ls -la'
+                sh 'java -version'
+                sh 'mvn -version'
+            }
+        }
+
+        stage('Build Auth Service') {
+            steps {
+                dir('ShopEase-Backend/auth-service') {
+                    sh 'mvn clean package -DskipTests'
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'ShopEase Jenkins Pipeline SUCCESS!'
+            echo 'ShopEase Auth Service Build SUCCESS!'
         }
 
         failure {
-            echo 'ShopEase Jenkins Pipeline FAILED!'
+            echo 'ShopEase Auth Service Build FAILED!'
         }
     }
 }
