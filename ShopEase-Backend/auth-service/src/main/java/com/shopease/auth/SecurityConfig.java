@@ -44,22 +44,42 @@ public class SecurityConfig {
                 )
             )
 
+            // .authorizeHttpRequests(auth -> auth
+
+            //     // Public APIs
+            //     .requestMatchers(
+            //         "/api/auth/signup",
+            //         "/api/auth/login"
+            //     ).permitAll()
+
+            //     // Admin APIs
+            //     .requestMatchers(
+            //         "/api/admin/**"
+            //     ).hasAuthority("ADMIN")
+
+            //     // Other requests
+            //     .anyRequest().authenticated()
+            // )
             .authorizeHttpRequests(auth -> auth
 
-                // Public APIs
                 .requestMatchers(
                     "/api/auth/signup",
                     "/api/auth/login"
                 ).permitAll()
 
-                // Admin APIs
+                // Prometheus Metrics
+                .requestMatchers(
+                    "/actuator/prometheus",
+                    "/actuator/health"
+                ).permitAll()
+
                 .requestMatchers(
                     "/api/admin/**"
                 ).hasAuthority("ADMIN")
 
-                // Other requests
                 .anyRequest().authenticated()
             )
+
 
             .addFilterBefore(
                 jwtFilter,
