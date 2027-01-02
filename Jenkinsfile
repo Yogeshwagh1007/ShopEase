@@ -89,12 +89,25 @@ pipeline {
                 stage('Docker Compose Deploy') {
             steps {
                 dir('ShopEase-Backend') {
-                    echo 'Deploying ShopEase using Docker Compose'
+                   withCredentials([
+                    string(
+                    credentialsId: 'shopease-jwt-secret',
+                    variable: 'JWT_SECRET'
+                ),
+                string(
+                    credentialsId: 'shopease-internal-key',
+                    variable: 'INTERNAL_SERVICE_KEY'
+                )
+                   ])
+                   {
+                echo 'Validating Docker Compose configuration'
 
-                    sh 'docker compose config --quiet'
-                    sh 'docker compose up -d --build'
+                sh 'docker compose config --quiet'
 
-                    echo 'ShopEase Docker Compose deployment completed'
+                echo 'Deploying ShopEase containers'
+
+                sh 'docker compose up -d --build'
+            }
                 }
             }
         }
